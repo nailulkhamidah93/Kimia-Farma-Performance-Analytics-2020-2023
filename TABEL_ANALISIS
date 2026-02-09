@@ -1,0 +1,37 @@
+CREATE OR REPLACE TABLE 
+`rakamin-kimiafarma-486908.kimiafarma.kf_analisis_transaksi` AS
+
+WITH transaksi AS (
+  SELECT *,
+    CASE 
+      WHEN price <= 50000 THEN 0.10
+      WHEN price <= 100000 THEN 0.15
+      WHEN price <= 300000 THEN 0.20
+      WHEN price <= 500000 THEN 0.25
+      ELSE 0.30
+    END AS persentase_gross_laba
+  FROM `rakamin-kimiafarma-486908.kimiafarma.kf_finaltrans`
+)
+
+SELECT 
+  tr.transaction_id,
+  tr.date,
+  tr.branch_id,
+  kc.branch_name,
+  kc.kota,
+  kc.provinsi,
+  kc.rating AS rating_cabang,
+  tr.customer_name,
+  tr.product_id,
+  pr.product_name,
+  tr.price AS actual_price,
+  tr.discount_percentage,
+  tr.persentase_gross_laba,
+  (tr.price - (tr.price * tr.discount_percentage)) AS nett_sales,
+  (tr.price * tr.persentase_gross_laba) AS nett_profit,
+  tr.rating AS rating_transaksi
+FROM transaksi tr
+LEFT JOIN `rakamin-kimiafarma-486908.kimiafarma.kf_kantorcabang` kc
+  ON tr.branch_id = kc.branch_id
+LEFT JOIN `rakamin-kimiafarma-486908.kimiafarma.kf_product` pr
+  ON tr.product_id = pr.product_id;
